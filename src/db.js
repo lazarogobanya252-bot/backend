@@ -97,5 +97,12 @@ await db.query(`
   );
 `);
 
+// Keep databases created by an earlier version compatible with screenshot proofs.
+await db.query(`
+  ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS transaction_message TEXT;
+  ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS screenshot_data TEXT;
+  ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;
+`);
+
 export function todayUtc() { return new Date().toISOString().slice(0, 10); }
 export function publicUser(user) { return { id: user.id, name: user.name, email: user.email, phone: user.phone, role: user.role }; }

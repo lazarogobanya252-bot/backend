@@ -88,14 +88,19 @@ app.post('/api/spins/play', auth, async (req, res) => {
 
 app.get('/api/subscriptions/plans', (_req, res) => res.json({ plans, lipaNumber }));
 app.post('/api/subscriptions/proof', auth, async (req, res) => {
-  const missing = required(req.body, ['plan', 'phone', 'transactionMessage', 'screenshotData']);
-  if (missing || !plans[req.body.plan]) return res.status(400).json({ message: 'Plan, phone, transaction message, and screenshot are required.' });
-  if (!String(req.body.screenshotData).startsWith('data:image/')) return res.status(400).json({ message: 'Screenshot must be an image.' });
-  if (String(req.body.screenshotData).length > 8 * 1024 * 1024) return res.status(413).json({ message: 'Screenshot is too large.' });
-  const existing = await db.prepare("SELECT id FROM subscriptions WHERE user_id = ? AND status IN ('pending', 'active') LIMIT 1").get(req.user.id);
-  if (existing) return res.status(409).json({ message: 'You already have a pending or active subscription.' });
-  const result = await db.prepare('INSERT INTO subscriptions (user_id, plan, status, transaction_message, screenshot_data) VALUES (?, ?, \'pending\', ?, ?)').run(req.user.id, req.body.plan, req.body.transactionMessage.trim(), req.body.screenshotData);
-  res.status(201).json({ subscriptionId: result.lastInsertRowid, status: 'pending', message: 'Payment proof sent for admin approval.' });
+  try {
+    const missing = required(req.body, ['plan', 'phone', 'transactionMessage', 'screenshotData']);
+    if (missing || !plans[req.body.plan]) return res.status(400).json({ message: 'Plan, phone, transaction message, and screenshot are required.' });
+    if (!String(req.body.screenshotData).startsWith('data:image/')) return res.status(400).json({ message: 'Screenshot must be an image.' });
+    if (String(req.body.screenshotData).length > 8 * 1024 * 1024) return res.status(413).json({ message: 'Screenshot is too large. Please choose an image under 6 MB.' });
+    const existing = await db.prepare("SELECT id FROM subscriptions WHERE user_id = ? AND status IN ('pending', 'active') LIMIT 1").get(req.user.id);
+    if (existing) return res.status(409).json({ message: 'You already have a pending or active subscription.' });
+    const result = await db.prepare('INSERT INTO subscriptions (user_id, plan, status, transaction_message, screenshot_data) VALUES (?, ?, \'pending\', ?, ?)').run(req.user.id, req.body.plan, req.body.transactionMessage.trim(), req.body.screenshotData);
+    res.status(201).json({ subscriptionId: result.lastInsertRowid, status: 'pending', message: 'Payment proof sent for admin approval.' });
+  } catch (error) {
+    console.error('Subscription proof upload failed:', error);
+    res.status(500).json({ message: 'Could not save screenshot proof. Please try again.' });
+  }
 });
 app.post('/api/payments/ussd-push', auth, async (req, res) => {
   const missing = required(req.body, ['plan', 'phone']);
