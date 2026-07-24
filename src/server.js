@@ -10,7 +10,7 @@ import { requestUssdPush } from './payment-provider.js';
 const app = express();
 const port = Number(process.env.PORT || 3000);
 const jwtSecret = process.env.JWT_SECRET || 'development-only-change-this-secret';
-const lipaNumber = process.env.LIPA_NUMBER || '130887255';
+const lipaNumber = process.env.LIPA_NUMBER || '0712345678';
 const spinSegments = [
   { label: '10,000 TSh', amount: 10000 }, { label: 'You Lose', amount: null },
   { label: '5,000 TSh', amount: 5000 }, { label: 'Oops!', amount: null },
@@ -169,6 +169,8 @@ app.put('/api/admin/spins/:userId', auth, admin, (req, res) => {
   saveRule();
   res.json({ ok: true, userId: Number(req.params.userId), spinDate, winningIndex, resultLabel, amount });
 });
+
+app.use('/api', (_req, res) => res.status(404).json({ message: 'API route not found. Deploy the latest backend version.' }));
 
 if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
   const adminEmail = process.env.ADMIN_EMAIL.trim().toLowerCase();
